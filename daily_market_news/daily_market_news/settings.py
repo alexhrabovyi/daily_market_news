@@ -186,6 +186,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "email_digest.tasks.password_reset.delete_expired_password_reset_tokens",
         "schedule": 60 * 60 * 3,
     },
+    "fetch-crypto-coins-info-every-week": {
+        "task": "email_digest.tasks.crypto.fetch_and_create_crypto_models_task",
+        "schedule": 60 * 60 * 24 * 7,
+    },
 }
 
 # CORS
