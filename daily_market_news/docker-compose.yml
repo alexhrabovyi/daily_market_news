@@ -1,0 +1,89 @@
+version: '3.9'
+
+services:
+  daily_market_news:
+    container_name: daily_market_news_container
+    build: .
+    env_file:
+      - .env
+    command: >
+      sh -c "
+        python manage.py migrate &&
+        python create_superuser.py &&
+        python manage.py runserver 0.0.0.0:8000
+      "
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      - DEBUG=1
+      - DJANGO_SETTINGS_MODULE=daily_market_news.settings
+      - DJANGO_SUPERUSER_EMAIL=admin@example.com
+      - DJANGO_SUPERUSER_FIRST_NAME=admin
+      - DJANGO_SUPERUSER_LAST_NAME=admin
+      - DJANGO_SUPERUSER_PASSWORD=admin
+
+  db:
+    image: postgres:16
+    container_name: daily_market_news_postgres_container
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7
+    container_name: daily_market_news_redis_container
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+  
+  celery-worker:
+    container_name: daily_market_news_celery_worker
+    build: .
+    env_file:
+      - .env
+    command: celery -A daily_market_news worker --loglevel=info
+    volumes:
+      - .:/app
+    depends_on:
+      - redis
+      - db
+      - daily_market_news
+    environment:
+      - DEBUG=1
+      - DJANGO_SETTINGS_MODULE=daily_market_news.settings
+
+  celery-beat:
+    container_name: daily_market_news_celery_beat
+    build: .
+    env_file:
+      - .env
+    command: celery -A daily_market_news beat --loglevel=info
+    volumes:
+      - .:/app
+    depends_on:
+      - redis
+      - db
+      - daily_market_news
+    environment:
+      - DEBUG=1
+      - DJANGO_SETTINGS_MODULE=daily_market_news.settings
+
+volumes:
+  pgdata:
