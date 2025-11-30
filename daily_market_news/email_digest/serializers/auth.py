@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 from rest_framework import serializers
 
 from .. import validators
+from ..models import UserCryptoSettings
 
 User = get_user_model()
 
@@ -50,7 +51,10 @@ class RegisterSerializer(serializers.Serializer):
         return value
 
     def create(self, validated_data):
-        return User.objects.create_user(**validated_data)
+        user = User.objects.create_user(**validated_data)
+        UserCryptoSettings.objects.create(user=user)
+
+        return user
 
 
 class ConfirmEmailSerializer(serializers.Serializer):

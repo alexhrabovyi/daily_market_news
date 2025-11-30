@@ -2,6 +2,7 @@ from datetime import timedelta
 from pathlib import Path
 from urllib.parse import urlparse
 
+from celery.schedules import crontab
 from decouple import config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -189,6 +190,18 @@ CELERY_BEAT_SCHEDULE = {
     "fetch-crypto-coins-info-every-week": {
         "task": "email_digest.tasks.crypto.fetch_and_create_crypto_models_task",
         "schedule": 60 * 60 * 24 * 7,
+    },
+    "sync-all-cryptos-5m-prices-every-hour": {
+        "task": "email_digest.tasks.crypto.sync_all_cryptos_5m_prices",
+        "schedule": 60 * 60 * 1,
+    },
+    "delete-old-crypto-price-5m-models-every-night": {
+        "task": "email_digest.tasks.crypto.delete_old_crypto_price_5m_models_task",
+        "schedule": 60 * 60 * 24,
+    },
+    "sync-all-cryptos-daily-prices-every-night": {
+        "task": "email_digest.tasks.crypto.sync_all_cryptos_daily_prices",
+        "schedule": crontab(hour=1, minute=0),
     },
 }
 
